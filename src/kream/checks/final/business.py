@@ -1,6 +1,4 @@
 """KREAM 업무 규칙 검사. 규칙을 더하거나 빼려면 BUSINESS_CHECKS만 바꾼다."""
-from decimal import Decimal
-
 import pandas as pd
 
 from kream.checks.final.data import FinalData, differing_rows
@@ -8,6 +6,7 @@ from kream.checks.final.structure import check_foreign_keys
 from kream.checks.logs import RuleLog
 from kream.policy import (
     ALLOWED_CODES, CLAIM_RESULT, COMPENSATION_MULTIPLIER, IDENTIFIER_PATTERNS, PREDICTION_CUTOFF_KST)
+from kream.rules.numbers import outside, to_number
 
 INSPECTION = "silver_inspection"
 JOINED = "silver_inspection_join_ready"
@@ -65,15 +64,18 @@ def _nonnegative_quantities(table: str, frame: pd.DataFrame, log: RuleLog) -> No
     for column in frame:
         if column.endswith(QUANTITY_SUFFIXES) or column in QUANTITY_COLUMNS:
             values = frame[column].dropna()
-            log.add(table, column, "NONNEGATIVE", len(values), int(values.map(lambda value: Decimal(value) < 0).sum()),
+            log.add(table, column, "NONNEGATIVE", len(values), _count_outside(values, 0),
                     "행 수·금액·소요시간·배수는 0 이상")
+
+
+def _count_outside(values: pd.Series, low: int, high: int | None = None) -> int:
+    return sum(outside(value, low, high) for value in values)
 
 
 def _claim_rate_range(table: str, frame: pd.DataFrame, log: RuleLog) -> None:
     if "claim_rate_pct" in frame:
         values = frame["claim_rate_pct"].dropna()
-        outside = values.map(lambda value: not Decimal(0) <= Decimal(value) <= Decimal(100))
-        log.add(table, "claim_rate_pct", "CLAIM_RATE_RANGE", len(values), int(outside.sum()),
+        log.add(table, "claim_rate_pct", "CLAIM_RATE_RANGE", len(values), _count_outside(values, 0, 100),
                 "청구 건수 비율 0부터 100. 손실률은 100을 넘을 수 있음")
 
 
@@ -102,7 +104,7 @@ def inspection_order(data: FinalData, log: RuleLog) -> None:
     log.add(INSPECTION, "INBOUND_DT,INSP_DONE_DT,EXTRACTED_AT", "TIME_ORDER", len(frame), int((~in_order).sum()),
             "KST 입고 <= 완료 <= 추출")
     log.add(INSPECTION, "REV_NO", "REVISION_RANGE", len(frame),
-            int(frame.REV_NO.map(lambda value: int(value) < 1).sum()), "개정 번호는 1 이상")
+            _count_outside(frame.REV_NO, 1), "개정 번호는 1 이상")
 
 
 def rejoined_inspection(data: FinalData, log: RuleLog) -> None:
@@ -131,12 +133,16 @@ def rejoined_masters(data: FinalData, log: RuleLog) -> None:
 
 def compensation(data: FinalData, log: RuleLog) -> None:
     joined = data[JOINED]
-    expected = (
-        Decimal(price) * COMPENSATION_MULTIPLIER if result == CLAIM_RESULT else Decimal(0)
-        for price, result in zip(joined.TRADE_PRICE_KRW, joined.INSP_RESULT))
-    failed = sum(Decimal(stored) != amount for stored, amount in zip(joined.COMPENSATION_LOSS_KRW, expected))
+    failed = sum(
+        not _is_compensation(stored, price, claimed) for stored, price, claimed in zip(
+            joined.COMPENSATION_LOSS_KRW, joined.TRADE_PRICE_KRW, joined.INSP_RESULT.eq(CLAIM_RESULT).fillna(False)))
     log.add(JOINED, "COMPENSATION_LOSS_KRW", "COMPENSATION", len(joined), failed,
             "CLAIM_FAKE_PASS이면 거래가 × 3, 그 외 0. Decimal로 검증")
+
+
+def _is_compensation(stored: object, price: object, claimed: bool) -> bool:
+    amount, unit_price = to_number(stored), to_number(price) if claimed else 0
+    return None not in (amount, unit_price) and amount == unit_price * COMPENSATION_MULTIPLIER
 
 
 def prediction_cutoff(data: FinalData, log: RuleLog) -> None:
@@ -150,8 +156,7 @@ def prediction_cutoff(data: FinalData, log: RuleLog) -> None:
 
 def hour_range(data: FinalData, log: RuleLog) -> None:
     frame = data[HOURLY]
-    outside = frame.done_hour_kst.map(lambda value: not 0 <= int(value) <= 23)
-    log.add(HOURLY, "done_hour_kst", "HOUR_RANGE", len(frame), int(outside.sum()), "시간대 0부터 23")
+    log.add(HOURLY, "done_hour_kst", "HOUR_RANGE", len(frame), _count_outside(frame.done_hour_kst, 0, 23), "시간대 0부터 23")
 
 
 # 이 순서가 결과 CSV의 행 순서다.

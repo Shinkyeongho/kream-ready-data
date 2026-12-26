@@ -7,6 +7,8 @@ from typing import Protocol
 
 import pandas as pd
 
+from kream.rules.numbers import to_number
+
 TEXT_BYTE_LIMITS = {"text": 65535, "mediumtext": 16777215, "longtext": 4294967295}
 INTEGER_BITS = {"bigint": 64, "int": 32, "tinyint": 8}
 
@@ -45,10 +47,10 @@ class FixedDecimal:
         return amount.quantize(Decimal(1).scaleb(-self.scale), rounding=ROUND_HALF_UP)
 
     def _fits(self, value: str) -> bool:
-        if not re.fullmatch(r"-?\d+(?:\.\d+)?", value):
-            return False
+        number = to_number(value)
         decimals = len(value.partition(".")[2])
-        return decimals <= self.scale and abs(Decimal(value)) < Decimal(10) ** (self.precision - self.scale)
+        return (number is not None and decimals <= self.scale
+                and abs(number) < Decimal(10) ** (self.precision - self.scale))
 
 
 @dataclass(frozen=True)

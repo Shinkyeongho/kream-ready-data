@@ -71,6 +71,35 @@ def test_result_that_differs_from_the_source_is_found(
     assert dict(zip(rows.check, rows.failed_rows)) == expected
 
 
+def test_unreadable_numbers_are_counted_as_failures(export_sample, layout, catalog, tmp_path):
+    """숫자 칸에 글자나 NULL이 있어도 멈추지 않고, 그 칸을 실패로 센 뒤 끝까지 검사한다."""
+    broken = replace_cells(export_sample, tmp_path / "broken.zip", catalog, {
+        ("silver_inspection", "REV_NO"): None,
+        ("silver_inspection_join_ready", "COMPENSATION_LOSS_KRW"): "",
+        ("gold_inspection_workload_hourly_v1", "done_hour_kst"): "오전",
+        ("gold_product_risk_summary_v1", "claim_rate_pct"): "1%",
+        ("gold_staffing_scenario_v1", "estimated_required_people"): "NaN"})
+    summary = verification.run(broken, layout, progress=lambda line: None)
+    rows = pd.read_csv(layout.reports / "pandas_standard_checks.csv", keep_default_na=False)
+    failed = {(row.table_name, row.rule_id): row.failed_rows for row in rows.itertuples() if row.failed_rows}
+    assert summary["checks"] == 482
+    assert failed == {
+        ("silver_inspection", "REQUIRED"): 1,
+        ("silver_inspection", "REVISION_RANGE"): 1,
+        # 개정 번호가 비면 짝이 되는 두 테이블의 행이 서로를 찾지 못한다.
+        ("silver_inspection_join_ready", "PHYSICAL_FK:fk_silver_join_inspection"): 1,
+        ("silver_inspection_join_ready", "REJOIN_FACT"): 2,
+        ("silver_inspection_join_ready", "PHYSICAL_DOMAIN"): 1,
+        ("silver_inspection_join_ready", "NONNEGATIVE"): 1,
+        ("silver_inspection_join_ready", "COMPENSATION"): 1,
+        ("gold_inspection_workload_hourly_v1", "PHYSICAL_DOMAIN"): 1,
+        ("gold_inspection_workload_hourly_v1", "HOUR_RANGE"): 1,
+        ("gold_product_risk_summary_v1", "PHYSICAL_DOMAIN"): 1,
+        ("gold_product_risk_summary_v1", "CLAIM_RATE_RANGE"): 1,
+        ("gold_staffing_scenario_v1", "PHYSICAL_DOMAIN"): 1,
+        ("gold_staffing_scenario_v1", "NONNEGATIVE"): 1}
+
+
 @pytest.mark.parametrize("stored, failed", [("8.06666667", 0), ("8.06670000", 1)])
 def test_minutes_are_compared_to_the_stored_decimal(
         stored, failed, raw_sample, export_sample, layout, catalog, tmp_path):
