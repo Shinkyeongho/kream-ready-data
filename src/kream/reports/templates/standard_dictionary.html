@@ -1,0 +1,14 @@
+<p>실제 MySQL 테이블과 최종 CSV에 연결한 표준 단어·용어·도메인·코드 사전이다. 물리명 변경 없이 논리 표준명과 대응시켜 기존 변환 SQL과 결과를 유지한다.</p>
+$cards
+<h2>명명 규칙</h2>
+| 구분 | 규칙 | 예시 |
+| 논리 표준명 | 등록된 영문 단어를 대문자와 밑줄로 조합 | TRADE_PRICE_KRW |
+| 물리명 | 기존 Silver의 대문자와 Gold·관리 컬럼의 소문자를 대응표로 유지 | ITEM_STD_CODE ↔ item_std_code |
+| 식별자 | ID는 식별자, NO는 번호, ROWS는 행 수 | INSP_ID / REV_NO / inspection_rows |
+| 단위 | 금액 KRW, 분 MIN 또는 MINUTES, 비율 PCT, 시각 KST를 명시 | TRADE_PRICE_KRW / claim_rate_pct |
+| 도메인 | 물리 타입 + 업무 허용값 + 컬럼별 NULL 규정을 함께 적용 | varchar(20) + CAT_[0-9]{5} + NOT NULL |
+| 출처 | 원본 값과 후보 값은 정상 값과 구분 | original_value / price_krw_candidate |
+<h2>우선 적용하는 처리 규칙</h2>
+$rules
+$dictionaries
+<p>상위 카테고리 복구는 유효한 상품 매핑과 정상 마스터를 근거로 적용한다. 재직 값은 원본이 정확히 대문자 Y인 경우만 Y이며, 나머지는 N이다. 처리 규정에 없는 비정상 값은 임의 복구하지 않고 격리한다.</p>
