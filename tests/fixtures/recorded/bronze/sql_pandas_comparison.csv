@@ -1,0 +1,9 @@
+﻿metric,pandas_value,previous_sql_value,difference,source
+PHYSICAL_INSPECTIONS,1003,335000,-333997,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+DISTINCT_INSPECTION_IDS,900,300000,-299100,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+REVISION_2_ROWS,68,22600,-22532,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+CONFLICT_GROUPS,7,2400,-2393,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+CONFLICT_ROWS,14,4800,-4786,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+EXACT_DUPLICATE_ROWS,29,10000,-9971,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+DONE_BEFORE_INBOUND,9,3165,-3156,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인
+EXTRACTED_BEFORE_DONE,4,2891,-2887,이전 SQL 진단 작업 기록. 공급 CSV를 직접 읽어 동일 정의로 재확인

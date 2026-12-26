@@ -1,0 +1,6 @@
+﻿file,sha256,rows,expected_rows,row_difference,columns,exact_duplicate_rows
+kream_product_std_dict.csv,4ae1e2a8915ec683db537b4ba5f197306ff7a198ec39bf48d65689ea6b0efe32,32,32,0,8,0
+kream_category_parent_lookup.csv,39e7e9d74ecce05e0732b6e08136f494d23e21d710e5ee3d4b7f5cf7a568bb31,1050,1050,0,4,50
+kream_inspector_master.csv,f4a384be4f72c159d4ccf4638ec989ce317ec471b03a7ba82c0274fc8bc39040,3150,3150,0,6,150
+kream_inspection_300000.csv,3736263a5591bfabaf86e20c149be411d46a6e2b1123caaa8a005260ec7acbfa,1003,335000,-333997,13,29
+kream_inspection_join_ready.csv,40746cdbd2081c383bad269391a637fdc1e07695c25864d8b7732fc399bcbf6f,1003,335000,-333997,18,29
