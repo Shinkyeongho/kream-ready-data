@@ -1,6 +1,6 @@
 """원본 행과 정제 결과의 대조. SOURCE_CHECKS의 순서가 결과 파일의 순서다."""
 from collections import Counter
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 import pandas as pd
 
@@ -8,10 +8,9 @@ from kream.checks.logs import SourceLog
 from kream.checks.source.disposition import ORIGINAL_FIELDS, Disposition
 from kream.checks.source.raw import REVISION_KEY, TIME_COLUMNS, RawDiagnosis
 from kream.data.export import Export
-from kream.data.raw_files import CATEGORIES, INSPECTORS, JOINED_INSPECTIONS
+from kream.data.raw_files import CATEGORIES, INSPECTIONS, INSPECTORS, JOINED_INSPECTIONS
+from kream.rules.column_types import FixedDecimal, column_type
 from kream.rules.units import CONVERTED, Reading
-
-COMPARED_DECIMALS = Decimal(".0001")
 
 
 def _payload_preserved(raw: RawDiagnosis, done: Disposition, export: Export, log: SourceLog) -> None:
@@ -22,10 +21,13 @@ def _payload_preserved(raw: RawDiagnosis, done: Disposition, export: Export, log
 
 def _values_converted(raw: RawDiagnosis, done: Disposition, export: Export, log: SourceLog) -> None:
     failures: Counter[str] = Counter()
+    price_type, duration_type = (_stored_type(export, name) for name in ("TRADE_PRICE_KRW", "INSP_DURATION_MIN"))
     for record in done.silver:
         index = int(record["source_bronze_row_id"]) - 1
-        failures["PRICE_FROM_SOURCE"] += not _same_amount(raw.prices[index], record["TRADE_PRICE_KRW"])
-        failures["DURATION_FROM_SOURCE"] += not _same_amount(raw.durations[index], record["INSP_DURATION_MIN"])
+        failures["PRICE_FROM_SOURCE"] += not _same_amount(
+            raw.prices[index], record["TRADE_PRICE_KRW"], price_type)
+        failures["DURATION_FROM_SOURCE"] += not _same_amount(
+            raw.durations[index], record["INSP_DURATION_MIN"], duration_type)
         for column in TIME_COLUMNS:
             expected = raw.times[column].iat[index]
             failures["TIME_FROM_SOURCE"] += (
@@ -35,9 +37,15 @@ def _values_converted(raw: RawDiagnosis, done: Disposition, export: Export, log:
         log.add(name, checked, failed, "원본 물리 행에서 확정한 금액·분 단위·KST 시각 변환과 정상 결과 대조")
 
 
-def _same_amount(reading: Reading, stored: str | None) -> bool:
+def _stored_type(export: Export, column: str) -> FixedDecimal:
+    declared = {item["column_name"]: item["column_type"] for item in export.catalog.columns_of(INSPECTIONS.silver_table)}
+    return column_type(declared[column])
+
+
+def _same_amount(reading: Reading, stored: str | None, stored_type: FixedDecimal) -> bool:
+    """원본에서 계산한 값을 저장한 컬럼의 소수 자리까지 반올림해 비교한다."""
     amount, _ = reading
-    return amount is not None and amount.quantize(COMPARED_DECIMALS, rounding=ROUND_HALF_UP) == Decimal(stored)
+    return amount is not None and stored_type.rounded(amount) == Decimal(stored)
 
 
 def _every_row_placed_once(raw: RawDiagnosis, done: Disposition, export: Export, log: SourceLog) -> None:

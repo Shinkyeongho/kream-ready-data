@@ -95,6 +95,14 @@ def flip_active(source: Path, target: Path, catalog: Catalog) -> Path:
     return _rewrite(source, target, {"silver_inspector_master": flipped})
 
 
+def replace_cells(source: Path, target: Path, catalog: Catalog, cells: Mapping[tuple[str, str], str | None]) -> Path:
+    """{(테이블, 컬럼): 새 값}으로 테이블 첫 행의 칸을 바꾼다."""
+    tables = read_zip(source)
+    for (table, column), value in cells.items():
+        tables[table][0][catalog.column_names(table).index(column)] = value
+    return write_zip(target, {table: to_outfile(rows) for table, rows in tables.items()})
+
+
 def _rewrite(source: Path, target: Path, changes: Mapping[str, Callable[[list[Row]], list[Row]]]) -> Path:
     return write_zip(target, {
         table: to_outfile(changes[table](rows) if table in changes else rows)

@@ -1,5 +1,6 @@
 """검사 명령의 결과가 정리하기 전 코드의 기록(tests/fixtures/recorded)과 같은지 확인한다."""
 import json
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -10,9 +11,10 @@ from kream.checks import bronze_profile, export_comparison, forecast, standard_g
 from kream.checks.final import verification
 from kream.checks.source import audit
 from kream.data.catalog import MANIFEST_TABLE
+from kream.data.raw_files import INSPECTIONS
 from kream.files import read_json
 from kream.settings import REPOSITORY
-from support.export_files import DAMAGES, damage, flip_active, lose_quarantine, read_zip, to_outfile, write_zip
+from support.export_files import DAMAGES, damage, flip_active, lose_quarantine, read_zip, replace_cells, to_outfile, write_zip
 
 RECORDED = FIXTURES / "recorded"
 RUN_DEPENDENT = {"executed_at_kst", "source_sha256"}
@@ -67,6 +69,23 @@ def test_result_that_differs_from_the_source_is_found(
     rows = pd.read_csv(layout.bronze_reports / "source_to_silver_checks.csv")
     expected = json.loads((RECORDED / "changed_results.json").read_text(encoding="utf-8"))[kind]
     assert dict(zip(rows.check, rows.failed_rows)) == expected
+
+
+@pytest.mark.parametrize("stored, failed", [("8.06666667", 0), ("8.06670000", 1)])
+def test_minutes_are_compared_to_the_stored_decimal(
+        stored, failed, raw_sample, export_sample, layout, catalog, tmp_path):
+    """484초는 8.0666…분이다. DECIMAL(12,8)에 저장한 값은 여덟째 자리까지 맞아야 한다."""
+    first = read_zip(export_sample)["silver_inspection"][0]
+    row = int(first[catalog.column_names("silver_inspection").index("source_bronze_row_id")])
+    folder = shutil.copytree(raw_sample, tmp_path / "raw")
+    source = pd.read_csv(folder / INSPECTIONS.name, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    source.loc[row - 1, "INSP_DURATION_MIN"] = "484초(sec)"
+    source.to_csv(folder / INSPECTIONS.name, index=False)
+    changed = replace_cells(
+        export_sample, tmp_path / "changed.zip", catalog, {("silver_inspection", "INSP_DURATION_MIN"): stored})
+    audit.run(folder, changed, layout.bronze_reports, layout)
+    rows = pd.read_csv(layout.bronze_reports / "source_to_silver_checks.csv").set_index("check")
+    assert rows.failed_rows["DURATION_FROM_SOURCE"] == failed
 
 
 def test_published_figures_are_recalculated(published_sample, layout):

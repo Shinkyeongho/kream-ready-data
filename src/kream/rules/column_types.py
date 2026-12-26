@@ -2,7 +2,7 @@
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 import pandas as pd
@@ -39,6 +39,10 @@ class FixedDecimal:
 
     def accepts(self, values: pd.Series) -> pd.Series:
         return values.map(self._fits)
+
+    def rounded(self, amount: Decimal) -> Decimal:
+        """이 컬럼에 저장할 때와 같은 자리에서 반올림한다."""
+        return amount.quantize(Decimal(1).scaleb(-self.scale), rounding=ROUND_HALF_UP)
 
     def _fits(self, value: str) -> bool:
         if not re.fullmatch(r"-?\d+(?:\.\d+)?", value):
