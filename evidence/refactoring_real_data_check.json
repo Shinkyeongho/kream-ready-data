@@ -1,0 +1,227 @@
+{
+  "executed_on": "2026-12-26",
+  "code_commit": "dfd6016",
+  "environment": {
+    "os": "Linux",
+    "cpu": 4,
+    "mysql": "8.4.13 (innodb_buffer_pool_size 5GB, 바이너리 로그 끔)",
+    "python": "3.12",
+    "pandas": "2.2.3"
+  },
+  "source_files": [
+    {
+      "file": "kream_product_std_dict.csv",
+      "sha256": "81b71649e6c827f950e78c1483a0c0a871e567fff0a2aeb5cda4056d2371fbc4",
+      "same_as_source_manifest": true
+    },
+    {
+      "file": "kream_category_parent_lookup.csv",
+      "sha256": "b09cd8c52abd0f06a6503e6fa8b381537c9446ff1099c0239685b78e3fe392af",
+      "same_as_source_manifest": true
+    },
+    {
+      "file": "kream_inspector_master.csv",
+      "sha256": "1b666e7a1b108f8aa5a3ed0f81ff51819a922ca1b779d23b9e7203f996461447",
+      "same_as_source_manifest": true
+    },
+    {
+      "file": "kream_inspection_300000.csv",
+      "sha256": "2762d3caaa159da23bbb1a7c8779cdb8b4ecdc37aa948fc4c94219ddba5c2dff",
+      "same_as_source_manifest": true
+    },
+    {
+      "file": "kream_inspection_join_ready.csv",
+      "sha256": "54459f8af4dae7a6786afb343bfc0b3d8c5f11ad3f16a9e61b1fdfe4efd49d65",
+      "same_as_source_manifest": true
+    }
+  ],
+  "sql": {
+    "steps": 85,
+    "skipped_queries": [
+      "25-2",
+      "25-3",
+      "30-4"
+    ],
+    "step_seconds_total": 488.5,
+    "csv_count": 29,
+    "byte_identical_count": 27,
+    "differences": [
+      {
+        "file": "data_quality_check_results_v1.csv",
+        "changed_columns": [
+          "checked_at_kst"
+        ]
+      },
+      {
+        "file": "export_manifest_v1.csv",
+        "changed_columns": [
+          "captured_at_kst"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "file": "asis_inspection_join_row_pair_v1.csv",
+        "sha256": "8b45633165462f675b12085dfb5f08b1cd6d324a2738cc306101663a90458203",
+        "same_as_20261015": true
+      },
+      {
+        "file": "asis_join_ready_disposition_snapshot_v1.csv",
+        "sha256": "2e80c90f65cf4813169fa7c79fc911dbaea9c9a7049da4666626480c720b6c28",
+        "same_as_20261015": true
+      },
+      {
+        "file": "data_quality_check_results_v1.csv",
+        "sha256": "ab395885a240ab72e41bf3931dde91d80f50fd6b66783b4409a72d4a62a98939",
+        "same_as_20261015": false
+      },
+      {
+        "file": "excluded_category_parent_lookup.csv",
+        "sha256": "33581958870b67891633172b7bb38ffbd144f2784df041405a665cdece83c0e8",
+        "same_as_20261015": true
+      },
+      {
+        "file": "excluded_inspection.csv",
+        "sha256": "aa66932e557f5de01b21609c7677a94ab15684e37310ffe5c8675983da2bae56",
+        "same_as_20261015": true
+      },
+      {
+        "file": "excluded_inspector_master.csv",
+        "sha256": "e104dbd1c75f1b0a0f051f83a1abae85971218e8f11cf2d4c561a954e615f356",
+        "same_as_20261015": true
+      },
+      {
+        "file": "export_manifest_v1.csv",
+        "sha256": "590b11078156266c7e31e45388215d2e30741486444d8b568798701835b9e373",
+        "same_as_20261015": false
+      },
+      {
+        "file": "gold_department_risk_summary_v1.csv",
+        "sha256": "c25ef3e5cb401cc65194f5285befb9a8c8690691c975c15d34ca65821c10b819",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_inspection_result_daily_v1.csv",
+        "sha256": "e00d001a7e67201dbf8a7c83d00c1c345eb48f7c75ffdaf039e7decd3eb69813",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_inspection_workload_daily_v1.csv",
+        "sha256": "e7bb96bdd34648403f945ecc0cc143b9cd35dafd868e3d629a440fba31237695",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_inspection_workload_hourly_v1.csv",
+        "sha256": "061b322edbda6bbcf1847984cc8162b4cbe5d9fe1fe9a75e7a63f90effe66443",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_prediction_actual_daily_v1.csv",
+        "sha256": "47c7e265129cfadee7713af3e669a64d866f0f6eadd6bcf844d99df7a915d041",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_prediction_input_daily_v1.csv",
+        "sha256": "9638b57b328ec82ac4ce803b41023bf4996b3a21d52de4002f4a50904c762234",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_prediction_input_record_v1.csv",
+        "sha256": "20e81d74e3fb1551aec78aa5f555117683decb9900e18e0ccb5b1b1d29b8d2c7",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_product_risk_summary_v1.csv",
+        "sha256": "6d06dbaf061ae193a6555243e9a324c130dfbefcfa0fa5344254f62453518c0e",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_risk_cross_summary_v1.csv",
+        "sha256": "1f1b6969f736f9bebe4577aea302200ef5cfcd540a5a4eed2fcdd87e544cb951",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_staffing_scenario_v1.csv",
+        "sha256": "f9ab8c0bd94e1ccf4a13291db5f8c38a43f50031c71bfd01233f631d24229bb2",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_workload_forecast_evaluation_v1.csv",
+        "sha256": "95811484b6675ac07d42f839a84aa797bdc32ca1fe686d7da2462edf5c6d4ac6",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_workload_forecast_summary_v1.csv",
+        "sha256": "7c223a78ebb239820f11656671aa4be77fc9a64a2078cb5b2fa8995dd1e43c48",
+        "same_as_20261015": true
+      },
+      {
+        "file": "gold_workload_forecast_v1.csv",
+        "sha256": "50b8f582772833293af03eced7c51561a55215aee4915aea34c75052228acb9a",
+        "same_as_20261015": true
+      },
+      {
+        "file": "quarantine_category_parent_lookup.csv",
+        "sha256": "99c225264fe696d31f12a3cb6aca12b78936f37d8db3a5dbd3fea679e81c8b8f",
+        "same_as_20261015": true
+      },
+      {
+        "file": "quarantine_inspection.csv",
+        "sha256": "9ab691928b96a3892d790167b312668a19fe84355b2ad3fd2363b36d5757d99a",
+        "same_as_20261015": true
+      },
+      {
+        "file": "quarantine_inspector_master.csv",
+        "sha256": "f9aff5e425c325b4d0a0e1da51f6c728cae7d0e3335b6c3086e9de5859d06589",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_category_parent_lookup.csv",
+        "sha256": "675ee8ca1d60e80937d94b7e73cf9a32f2ffc690401531f649eff6fa093f4a29",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_inspection.csv",
+        "sha256": "559a0349cc7092c18d5dedd8ea15f5d6da0ae74aeca38c1377f118eebb1f8bf4",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_inspection_correction_log.csv",
+        "sha256": "77173e6a94b44840d3b219745fce9f789d026dedccbe5a04587ebfe80f463cff",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_inspection_join_ready.csv",
+        "sha256": "4fbcd3008b67edd8de837bad3cae7fd9ff98d21766ad9d916d7307a1444f56b2",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_inspector_master.csv",
+        "sha256": "31cd5c7684a46e1d4852b77561ce7d6b26029228b2408c99d0d638ab19848c07",
+        "same_as_20261015": true
+      },
+      {
+        "file": "silver_product_std_dict.csv",
+        "sha256": "fe20766643f4f0d643fadfb428d4c7cd597550e050240a77df2a859f40257f66",
+        "same_as_20261015": true
+      }
+    ],
+    "differences_note": "두 파일의 실행 시각을 2026-10-15 재실행 때의 시각(12:24:30, 12:42:22)으로 바꾸면 기록된 SHA-256과 같음"
+  },
+  "python": {
+    "final_checks": 482,
+    "final_failed_checks": 0,
+    "source_checks": 13,
+    "source_failed_checks": 0,
+    "presentation_checks": 68,
+    "presentation_failed_checks": 0,
+    "forecast_checks": 114,
+    "forecast_failed_checks": 0,
+    "stored_reports": "새로 만든 진단·검증 파일은 실행 시각과 입력 ZIP 해시를 빼고 저장소의 파일과 같음"
+  },
+  "presentation_statistics": {
+    "original_scripts": 11,
+    "same_output": 11,
+    "input": "silver_inspection_join_ready 271,787행"
+  }
+}
