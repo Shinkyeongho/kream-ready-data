@@ -69,7 +69,7 @@ def _box(box: Box) -> str:
 
 def bar_chart(label: str, title: str, note: str, bars: Iterable[tuple[str, int]]) -> str:
     bars = list(bars)
-    longest = max(value for _, value in bars)
+    longest = max(value for _, value in bars) or 1
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" role="img" aria-label="{label}">'
         '<rect width="1100" height="400" fill="#fff"/>'

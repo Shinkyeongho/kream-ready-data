@@ -1,10 +1,12 @@
 """보고서와 문서를 다시 만들면 저장소에 올린 파일과 한 글자도 다르지 않아야 한다."""
+import re
 import subprocess
 import sys
 
 import pytest
 
 from kream.checks import documents
+from kream.files import read_json, write_json
 from kream.reports import asis_page, diagrams, html, model_pages, source_audit, svg, team_docs, templating
 from kream.settings import REPOSITORY
 
@@ -83,3 +85,14 @@ def test_reports_do_not_need_the_preview_library():
     """markdown-it-py는 requirements.txt에 없으므로 보고서와 팀 문서는 그것 없이도 만들어져야 한다."""
     script = "import sys; sys.modules['markdown_it'] = None; import kream.reports.model_pages, kream.reports.team_docs"
     subprocess.run([sys.executable, "-c", script], check=True, cwd=REPOSITORY.root / "src")
+
+
+def test_asis_report_shows_zero_for_a_clean_source(layout):
+    """진단 기록에는 한 건 이상 나온 오염만 적힌다. 적히지 않은 오염은 0건이다."""
+    path = layout.bronze_reports / "asis_audit_summary.json"
+    clean = {"metrics": [], "conflict_rows": 0, "time_order_error_rows": 0, "nonstandard_active_rows": 0}
+    write_json(path, read_json(path) | clean)
+    asis_page.build(layout)
+    chart = (layout.reports / "asis_diagnosis.svg").read_text(encoding="utf-8")
+    assert re.findall(r">([\d,]+)</text>", chart) == ["0"] * 5
+    assert re.search(r"금액 결측 표현\D+0\D", (layout.reports / asis_page.FILE_NAME).read_text(encoding="utf-8"))

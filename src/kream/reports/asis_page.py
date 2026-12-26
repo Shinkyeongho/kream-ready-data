@@ -1,4 +1,5 @@
 """원본 CSV 진단 기록(reports/bronze)으로 만드는 AS-IS 보고서."""
+from collections import Counter
 from typing import Any
 
 from kream.files import read_json, read_records
@@ -17,7 +18,8 @@ python src/build_documents.py"""
 
 
 def _contamination(audit: dict[str, Any]) -> dict[str, int]:
-    rows = {(item["column_name"], item["issue"]): item["rows"] for item in audit["metrics"]}
+    """진단 기록에는 한 건 이상 나온 오염만 있으므로, 없는 오염은 0건으로 센다."""
+    rows = Counter({(item["column_name"], item["issue"]): item["rows"] for item in audit["metrics"]})
     return {
         "conflict_rows": audit["conflict_rows"],
         "done_before_inbound": rows["DATETIME", "DONE_BEFORE_INBOUND"],
