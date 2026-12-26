@@ -25,6 +25,27 @@
 <blockquote>
 <p>검증 기준일: <strong>2026.10.15</strong>. 482개는 실행한 규칙의 범위입니다. SQL 품질 스냅샷의 14개 통과·1개 미검증·1개 기준 차이 기록은 별도로 공개합니다.</p>
 </blockquote>
+<table>
+<thead>
+<tr>
+<th>구간</th>
+<th>커밋</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>팀 프로젝트</td>
+<td><code>f16ad5d</code>까지</td>
+<td>분석, 정제 SQL, 검증, 보고서, 시각화</td>
+</tr>
+<tr>
+<td>신경호의 리팩토링</td>
+<td>그 뒤</td>
+<td>코드 구조, SQL 폴더와 실행 도구, 자동 시험. 정제 규칙과 결과 수치는 그대로 (<a href="docs/refactoring.md">기록</a>)</td>
+</tr>
+</tbody>
+</table>
 <h2>목차</h2>
 <ol>
 <li><a href="#01-overview">프로젝트 배경과 목표</a></li>
@@ -32,7 +53,7 @@
 <li><a href="#03-pipeline">전체 처리 구조</a></li>
 <li><a href="#04-profiling">AS-IS 품질 진단</a></li>
 <li><a href="#05-standard">표준 사전과 정제 정책</a></li>
-<li><a href="#06-model">TO-BE 모델과 데이터 이력</a></li>
+<li><a href="#06-model">최종 ERD와 TO-BE 모델·데이터 이력</a></li>
 <li><a href="#07-validation">정제 결과와 검증</a></li>
 <li><a href="#08-analysis">운영 개선 분석</a></li>
 <li><a href="#09-gold">Gold 모델과 작업량 예측</a></li>
@@ -210,7 +231,7 @@
 </tr>
 </tbody>
 </table>
-<p>실행 중 조사·보완 과정을 거친 SQL 원본은 <code>sql/archive/</code>에 보관했고, 새 스키마에서 재실행하도록 정리한 파일은 <code>sql/repro/</code>로 구분했습니다.</p>
+<p>실행 중 조사·보완 과정을 거친 SQL 원본은 <code>sql/archive/</code>에 보관했고, 새 스키마에서 재실행하도록 정리한 파일은 <code>sql/repro/</code>의 단계별 폴더로 구분했습니다.</p>
 <p><a id="04-profiling"></a></p>
 <h2>4. AS-IS 품질 진단</h2>
 <p>원본 CSV를 Pandas로 직접 읽고, 기존 SQL 진단과 대조했습니다. 원문을 읽을 때 빈 문자열과 문자 그대로의 <code>NULL</code>을 자동 결측으로 바꾸지 않았습니다.</p>
@@ -399,8 +420,21 @@
 <p><code>join_ready</code>의 사전 계산값을 그대로 신뢰하지 않고, 정상 검수와 마스터를 다시 연결해 이름·부서·직급·카테고리명·배상금을 구성했습니다.</p>
 <p>→ <a href="docs/PROCESSING_RULES.md">컬럼별 규칙과 오염 처리 상세</a></p>
 <p><a id="06-model"></a></p>
-<h2>6. TO-BE 모델과 데이터 이력</h2>
-<p><img src="assets/physical_erd.svg" alt="실제 기본키·고유키·외래키를 반영한 핵심 물리 ERD" /></p>
+<h2>6. 최종 ERD와 TO-BE 모델·데이터 이력</h2>
+<h3>최종 데이터 모델 ERD</h3>
+<p>아래 ERD는 <strong>실제 MySQL의 기본키(PK)·고유키(UNIQUE)·외래키(FK)를 확인하여 작성한 핵심 물리 모델</strong>입니다. 검수원·카테고리 마스터가 최종 유효 검수에 연결되고, 최종 검수는 분석용 결합 테이블로 연결됩니다.</p>
+<p><img src="assets/physical_erd.svg" alt="KREAM AI Ready Data 최종 핵심 물리 ERD — 직원·카테고리 마스터, 검수, 분석용 결합 테이블" /></p>
+<p><strong>핵심 관계</strong></p>
+<ul>
+<li><code>silver_inspector_master.EMP_NO</code> → <code>silver_inspection.INSPECTOR_EMP_NO</code> (실제 FK)</li>
+<li><code>silver_category_parent_lookup.CAT_ID</code> → <code>silver_inspection.PARENT_CAT_ID</code> (실제 FK)</li>
+<li><code>silver_inspection.(INSP_ID, REV_NO)</code> → <code>silver_inspection_join_ready.(INSP_ID, REV_NO)</code> (실제 복합 FK)</li>
+<li>Gold 작업량 예측과 인력 시나리오 사이에는 추가 FK가 있으며, 전체 제약조건과 나머지 테이블은 상세 모델 문서에 정리했습니다.</li>
+</ul>
+<p><strong>구조별 추가 ERD:</strong> <a href="assets/conceptual_erd.svg">개념 ERD 보기</a> · <a href="assets/logical_erd.svg">논리 ERD 보기</a> · <a href="docs/MODEL.md">전체 제약조건과 28개 문서화 대상 테이블</a></p>
+<blockquote>
+<p>상품 표준 사전과 검수 간 조회 관계는 <strong>논리적 관계</strong>입니다. 실제 MySQL에서 구현된 FK와 혼동하지 않습니다. 또한 Bronze·격리·제외·Gold의 모든 테이블을 위 핵심 물리 ERD 한 장에 포함한 것은 아닙니다.</p>
+</blockquote>
 <h3>핵심 테이블의 역할</h3>
 <table>
 <thead>
@@ -775,7 +809,7 @@
 </ul>
 <p>→ <a href="evidence/export_comparison.json">파일별 해시·변경 컬럼 비교</a></p>
 <h3>Python 검증 실행</h3>
-<p>Python 3.11 이상을 기준으로 하며, 원본·최종 ZIP은 별도로 준비합니다. 경로는 실제 파일 위치로 바꿉니다.</p>
+<p>Python 3.10 이상을 기준으로 하며, 원본·최종 ZIP은 별도로 준비합니다. 경로는 실제 파일 위치로 바꿉니다.</p>
 <pre><code class="language-bash">python -m pip install -r requirements.txt
 python src/profile_bronze.py --raw-dir data/raw --output reports/bronze
 python src/profile_standard_gap.py --raw-dir data/raw
@@ -789,6 +823,13 @@ python src/build_team_docs.py
 <p>두 최종본 비교:</p>
 <pre><code class="language-bash">python src/verify_export_comparison.py --original data/exports/KREAM_Final_Data_Full_20261015.zip --repro data/exports/KREAM_Repro_Final_Data_Full_20261015.zip
 </code></pre>
+<p>발표 통계 10개(검수·검수원·카테고리를 합친 정제 CSV 필요):</p>
+<pre><code class="language-bash">python src/presentation_stats.py --input data/raw/clean_kream_inspection_joined.csv
+</code></pre>
+<p>자동 시험(원본 데이터 없이 가상 표본으로 실행):</p>
+<pre><code class="language-bash">python -m pip install -r requirements-test.txt
+python -m pytest
+</code></pre>
 <p>최종 CSV는 헤더 없는 MySQL OUTFILE 형식이며 SQL NULL은 <code>\N</code>입니다. 제공 코드는 컬럼 메타데이터로 읽어 첫 행을 헤더로 잃거나 문자 <code>NULL</code>을 자동 변환하지 않도록 구성했습니다.</p>
 <h3>MySQL 전체 재실행</h3>
 <p><code>sql/repro/</code>는 별도 스키마 <code>kream_project_repro</code>를 사용합니다. 입력 경로와 <code>secure_file_priv</code>, 기존 객체·출력 파일 상태를 먼저 확인한 뒤 <code>sql/execution_order.txt</code> 순서로 실행합니다.</p>
@@ -796,49 +837,63 @@ python src/build_team_docs.py
 <thead>
 <tr>
 <th>구간</th>
+<th><code>sql/repro/</code> 폴더</th>
 <th>주요 작업</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>00~07</td>
+<td><code>01_bronze_load</code></td>
 <td>환경·원본 테이블 생성·적재·건수 확인</td>
 </tr>
 <tr>
 <td>08~25</td>
+<td><code>02_asis_diagnosis</code></td>
 <td>기초 품질·날짜·ID·상품·수치 진단</td>
 </tr>
 <tr>
 <td>26~38</td>
+<td><code>02_asis_diagnosis</code></td>
 <td>검사 결과 저장과 참조·마스터 검사</td>
 </tr>
 <tr>
 <td>39~45</td>
+<td><code>03_silver_masters</code></td>
 <td>정상 사전·검수원·카테고리 생성</td>
 </tr>
 <tr>
 <td>46~53</td>
+<td><code>04_inspection_checks</code></td>
 <td>검수 통합 검사와 최종 규칙 확인</td>
 </tr>
 <tr>
 <td>54 → 54A~54E</td>
+<td><code>04_inspection_checks</code></td>
 <td>분류 차이 진단과 근거 있는 복구</td>
 </tr>
 <tr>
 <td>55~65</td>
+<td><code>05_silver_inspection</code></td>
 <td>정상·격리·제외·재조인·추적·품질 스냅샷</td>
 </tr>
 <tr>
 <td>66~75</td>
+<td><code>06_gold_analysis</code></td>
 <td>Gold 분석·작업량·예측·평가</td>
 </tr>
 <tr>
 <td>76~79, 81</td>
+<td><code>07_export</code></td>
 <td>구조 문서화·출력 목록·전체 내보내기</td>
 </tr>
 </tbody>
 </table>
 <p>12번 조건부 복구 이력과 80번 초기 내보내기는 기본 재현 흐름에서 분리했습니다. CREATE·LOAD가 성공한 파일을 무조건 다시 실행하지 않습니다.</p>
+<p>Workbench에서 하나씩 실행하거나, 아래 명령으로 순서대로 실행합니다. <code>mysql</code> 명령과 저장해 둔 로그인 정보가 필요합니다.</p>
+<pre><code class="language-bash">python src/run_sql.py --dry-run
+python src/run_sql.py --client &quot;mysql --login-path=local&quot; --input-dir 원본_CSV_폴더 --output-dir 결과_CSV_폴더
+</code></pre>
 <p>→ <a href="docs/REPRODUCE.md">환경·경로·실행 순서와 재시작 기준</a></p>
 <p><a id="11-stack"></a></p>
 <h2>11. 사용 기술과 역할</h2>
@@ -912,12 +967,13 @@ python src/build_team_docs.py
 <ul>
 <li><code>assets/</code>: README와 분석에 사용하는 이미지·ERD</li>
 <li><code>dictionaries/</code>: 단어·용어·도메인·코드·컬럼 매핑</li>
-<li><code>docs/</code>: 처리 규칙·모델·분석·실행·검증 상세</li>
+<li><code>docs/</code>: 처리 규칙·모델·분석·실행·검증 상세, <a href="docs/refactoring.md">리팩토링 기록</a></li>
 <li><code>metadata/</code>: 실제 테이블·컬럼·제약조건·규칙 메타데이터</li>
 <li><code>reports/</code>: 프로파일링·표준 준수·원본 추적·분석 원자료</li>
-<li><code>sql/repro/</code>: 재현 실행용 SQL</li>
+<li><code>sql/repro/</code>: 재현 실행용 SQL(단계별 폴더 7개)</li>
 <li><code>sql/archive/</code>: 작업 당시 원본 SQL 보관</li>
-<li><code>src/</code>: 프로파일링·검증·분석 재계산 코드</li>
+<li><code>src/</code>: 프로파일링·검증·분석 재계산 명령. 실제 코드는 <code>src/kream/</code>의 역할별 폴더</li>
+<li><code>tests/</code>: 자동 시험과 가상 표본</li>
 <li><code>visualization/pipeline/</code>: 기존 Gold 시각화 코드와 그래프</li>
 <li><code>evidence/</code>: README 주장·첨부 자료·최종본 대조 근거</li>
 </ul>

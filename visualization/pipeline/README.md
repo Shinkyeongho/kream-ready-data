@@ -10,7 +10,7 @@
 
 ## VS Code에서 다시 실행
 
-1. ZIP 전체를 압축 해제합니다. 파일 하나만 꺼내면 데이터·글꼴 경로를 찾지 못합니다.
+1. 저장소 전체를 내려받습니다. 그리는 코드가 `src/kream/charts`에 있어서 이 폴더만 꺼내면 실행되지 않습니다.
 2. VS Code에서 `visualization/pipeline` 폴더를 엽니다.
 3. Python 3.10 이상을 사용합니다. 확인한 실행 환경은 Python 3.12입니다.
 4. VS Code의 터미널에서 프로젝트 루트 기준으로 실행합니다.
@@ -46,7 +46,7 @@ VS Code의 Python 인터프리터도 생성한 `.venv`로 선택하세요. 터�
 
 ## 폴더 구성
 
-- `src/make_charts.py`: CSV 형식 해석, 행 수 검증, 집계, 그래프 저장 코드.
+- `src/make_charts.py`: 그래프 생성 명령. CSV 해석, 행 수 검증, 집계, 그리기는 저장소의 [`src/kream/charts`](../../src/kream/charts)에 있습니다.
 - `data`: 시각화용 Gold CSV 12개, 내보내기 기준 목록 1개, 컬럼 구조와 출처 메모.
 - `fonts`: 나눔고딕 OFL 라이선스 안내. 글꼴 파일은 배포 묶음에 포함하지 않으므로 시스템에 Nanum Gothic 또는 한글 글꼴 설치 필요.
 - `outputs`: PNG 9개, SVG 9개, 그림별 수치표 9개, 갤러리, 발표 설명, 검증 기록.

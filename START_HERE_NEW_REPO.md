@@ -22,5 +22,5 @@
 - 새 저장소 생성 시 README 자동 추가를 해제합니다.
 - 파일 수 제한 때문에 제공한 다섯 ZIP을 각자 압축 해제하고, **각 묶음의 내용물을 원래 상대 경로 그대로** 업로드합니다.
 - 새 저장소의 웹 `Add file > Upload files`를 이용하며, 한 번에 100개 미만 파일로 나누어 올립니다.
-- 모든 파일이 올라간 뒤 `src/verify_final.py`, `docs/REPRODUCE.md`, `docs/PRESENTATION_CORRECTIONS.md`, `sql/repro/65_save_final_quality_checks.sql`을 확인합니다.
+- 모든 파일이 올라간 뒤 `src/verify_final.py`, `docs/REPRODUCE.md`, `docs/PRESENTATION_CORRECTIONS.md`, `sql/repro/05_silver_inspection/65_save_final_quality_checks.sql`을 확인합니다.
 - 기존 저장소는 확인 전까지 삭제하지 마세요.

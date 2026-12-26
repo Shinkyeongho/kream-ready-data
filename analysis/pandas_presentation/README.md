@@ -40,6 +40,12 @@ df = pd.read_csv(
 
 재현하려면 입력 CSV의 확보뿐 아니라 사용한 입력 버전과 분석 대상 조건의 확인이 필요합니다. 원본 코드의 입력 경로를 포함한 모든 내용은 기록 보존 목적으로 그대로 유지했습니다.
 
+같은 계산을 입력 경로만 바꿔 실행할 수 있도록 정리한 명령이 따로 있습니다. 조건과 출력은 원본과 같고, 가상 데이터로 원본 11개의 출력과 비교했습니다. 번호를 적지 않으면 10개를 모두 계산합니다.
+
+```bash
+python src/presentation_stats.py --input data/raw/clean_kream_inspection_joined.csv --stat 01 04
+```
+
 ## 4. 원본 집계와 최종 검증 기준의 차이
 
 원본 코드와 기존 프로젝트 검증 코드는 **분석 목적·대상 데이터·일부 필터에서 차이**가 있습니다. 아래 차이를 없앤 것처럼 설명하거나, 원본 코드 실행만으로 최종 발표 수치의 검증이 끝났다고 주장하지 않습니다.
@@ -57,7 +63,7 @@ df = pd.read_csv(
 
 최종 데이터·발표 분석의 검증과 시각화 설명은 다음 자료를 기준으로 확인합니다.
 
-- [팀 발표 주요 지표 검증 코드](../../src/verify_team_analysis.py)
+- [팀 발표 주요 지표 검증 명령](../../src/verify_team_analysis.py)과 [계산 코드](../../src/kream/checks/team_metrics.py)
 - [팀 분석 결과 CSV](../../reports/team_analysis/)
 - [지표의 분모·기간·한계 및 시각화 설명](../../docs/ANALYSIS.md)
 - [프로젝트 메인 README](../../README.md)

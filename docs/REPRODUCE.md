@@ -47,8 +47,8 @@ GROUP BY table_schema;
 | 위치 | 의미 | 실행 대상 |
 | --- | --- | --- |
 | sql/archive | 사용자 보관 원본 87개 | 작업 이력과 원문 비교용 |
-| sql/repro | 별도 스키마용 재현 파일 85개 | execution_order 순서로 실행 |
-| sql/execution_order.txt | 파일 이름의 정확한 순서 | 54A~54E 포함 |
+| sql/repro | 별도 스키마용 재현 파일 85개. 단계별 폴더 7개로 구분 | execution_order 순서로 실행 |
+| sql/execution_order.txt | 폴더와 파일 이름의 정확한 순서 | 54A~54E 포함 |
 | sql/change_log.json | 원본 대비 조정·분리·복원 이유 | 경로·구간 변경 근거 |
 | sql/83_check_reproduction_environment.sql | 재현 환경 조회 | 먼저 상태 확인 |
 
@@ -56,18 +56,39 @@ GROUP BY table_schema;
 
 ## 4. 실행 순서
 
-1. 00~07: 환경, 원본 테이블, 원본 적재와 건수.
-2. 08~25: 사전·마스터·검수 기초 진단, 날짜·ID·수치 검사.
-3. 26~38: 진단 결과 저장과 키·참조 검사.
-4. 39~45: 정상 사전·직원·카테고리와 마스터 격리·제외.
-5. 46~53: 검수 참조와 통합 검사.
-6. 54 → 54A → 54B → 54C → 54D → 54E: 최초 분류, 기준 차이 조사, 코드 근거 복구와 재분류.
-7. 55~65: 최종 검수, 격리·제외, 재조인, 원본 대응과 정제 로그, 품질 결과.
-8. 66~71: 분석 범위, 최종 결과·작업 이력·상품·부서·교차 집계.
-9. 72~75: 예측 입력, 예측, 평가와 가용시간 시나리오.
-10. 76~79, 81: 구조·컬럼·제약조건 목록, 출력 기준 목록, 전체 내보내기.
+1. 00~07 (`01_bronze_load`): 환경, 원본 테이블, 원본 적재와 건수.
+2. 08~25 (`02_asis_diagnosis`): 사전·마스터·검수 기초 진단, 날짜·ID·수치 검사.
+3. 26~38 (`02_asis_diagnosis`): 진단 결과 저장과 키·참조 검사.
+4. 39~45 (`03_silver_masters`): 정상 사전·직원·카테고리와 마스터 격리·제외.
+5. 46~53 (`04_inspection_checks`): 검수 참조와 통합 검사.
+6. 54 → 54A → 54B → 54C → 54D → 54E (`04_inspection_checks`): 최초 분류, 기준 차이 조사, 코드 근거 복구와 재분류.
+7. 55~65 (`05_silver_inspection`): 최종 검수, 격리·제외, 재조인, 원본 대응과 정제 로그, 품질 결과.
+8. 66~71 (`06_gold_analysis`): 분석 범위, 최종 결과·작업 이력·상품·부서·교차 집계.
+9. 72~75 (`06_gold_analysis`): 예측 입력, 예측, 평가와 가용시간 시나리오.
+10. 76~79, 81 (`07_export`): 구조·컬럼·제약조건 목록, 출력 기준 목록, 전체 내보내기.
 
 12번 당시 복구와 80번 초기 출력은 기본 재현 순서에서 분리했다. 자세한 파일 순서는 execution_order.txt를 따른다.
+
+### 한 번에 실행하기
+
+Workbench에서 하나씩 열지 않고 `src/run_sql.py`로 순서대로 실행할 수 있다. SQL 파일은 고치지 않고, 스키마 이름과 CSV 폴더만 실행할 때 바꿔 넣는다. `mysql` 명령이 필요하다. 비밀번호는 명령에 적지 않고 `mysql_config_editor`로 저장한 로그인 경로를 쓴다.
+
+```bash
+python src/run_sql.py --dry-run
+python src/run_sql.py --client "mysql --login-path=local" --input-dir 원본_CSV_폴더 --output-dir 결과_CSV_폴더
+```
+
+| 인자 | 뜻 | 적지 않으면 |
+| --- | --- | --- |
+| `--schema` | 새로 만들 스키마 이름 | `kream_project_repro` |
+| `--input-dir`, `--output-dir` | MySQL 서버에서 본 원본·결과 CSV 폴더(`secure_file_priv` 안) | SQL에 적힌 Windows 폴더 |
+| `--from`, `--to` | 시작할 단계와 마지막 단계. 예: `--from 26 --to 54E` | 처음부터 끝까지 |
+| `--logs` | 단계별 화면 출력을 남길 폴더 | `data/exports/sql-logs` |
+| `--all-queries` | 아래 조회 세 개도 실행 | 건너뜀 |
+
+- 처음부터 실행할 때 스키마에 이미 테이블이 있으면 멈춘다. 기존 결과를 지우거나 덮어쓰지 않는다.
+- 중간에 실패하면 멈춘 파일과 이유를 보여 준다. 원인을 고친 뒤 5번의 기준으로 확인하고 `--from`으로 이어 간다.
+- 25-2, 25-3, 30-4번 조회는 인덱스를 쓸 수 없는 조인이라 데이터가 크면 매우 오래 걸린다. 같은 내용을 26-6, 26-7, 31-4번이 확인하므로 기본 실행에서 건너뛴다. 결과를 저장하지 않는 조회라 뒤 단계에는 영향이 없다.
 
 ## 5. 재시작 판단
 
@@ -104,6 +125,13 @@ python src/verify_export_comparison.py --original data/exports/KREAM_Final_Data_
 ```
 
 기존 Gold 시각화 코드는 `visualization/pipeline/README.md`의 실행 방법을 따른다. 팀원이 제공한 운영 분석 PNG 10개는 원본을 보존하고 재계산 CSV를 별도로 제공한다.
+
+원본 데이터가 없어도 가상 표본으로 코드를 시험할 수 있다. 확인 범위는 [리팩토링 기록](refactoring.md#자동-시험)에 있다.
+
+```bash
+python -m pip install -r requirements-test.txt
+python -m pytest
+```
 
 ## 8. 통과 기준
 

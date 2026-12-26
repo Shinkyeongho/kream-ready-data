@@ -14,6 +14,11 @@
 
 > 검증 기준일: **2026.10.15**. 482개는 실행한 규칙의 범위입니다. SQL 품질 스냅샷의 14개 통과·1개 미검증·1개 기준 차이 기록은 별도로 공개합니다.
 
+| 구간 | 커밋 | 내용 |
+| --- | --- | --- |
+| 팀 프로젝트 | `f16ad5d`까지 | 분석, 정제 SQL, 검증, 보고서, 시각화 |
+| 신경호의 리팩토링 | 그 뒤 | 코드 구조, SQL 폴더와 실행 도구, 자동 시험. 정제 규칙과 결과 수치는 그대로 ([기록](docs/refactoring.md)) |
+
 ## 목차
 
 1. [프로젝트 배경과 목표](#01-overview)
@@ -89,7 +94,7 @@ MySQL에 Bronze·Silver·Gold 레이어를 테이블로 구현했습니다. 오�
 | Excluded | 동일 중복과 이전 유효 개정 보관 | 현재 상태에서는 제외하고 이력과 감사에 활용 |
 | Gold | 분석·예측에 맞는 집계 | 최종 상태의 위험 분석과 유효 이력의 작업량 분석 구분 |
 
-실행 중 조사·보완 과정을 거친 SQL 원본은 `sql/archive/`에 보관했고, 새 스키마에서 재실행하도록 정리한 파일은 `sql/repro/`로 구분했습니다.
+실행 중 조사·보완 과정을 거친 SQL 원본은 `sql/archive/`에 보관했고, 새 스키마에서 재실행하도록 정리한 파일은 `sql/repro/`의 단계별 폴더로 구분했습니다.
 
 <a id="04-profiling"></a>
 ## 4. AS-IS 품질 진단
@@ -371,7 +376,7 @@ MySQL에 Bronze·Silver·Gold 레이어를 테이블로 구현했습니다. 오�
 
 ### Python 검증 실행
 
-Python 3.11 이상을 기준으로 하며, 원본·최종 ZIP은 별도로 준비합니다. 경로는 실제 파일 위치로 바꿉니다.
+Python 3.10 이상을 기준으로 하며, 원본·최종 ZIP은 별도로 준비합니다. 경로는 실제 파일 위치로 바꿉니다.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -391,25 +396,45 @@ python src/build_team_docs.py
 python src/verify_export_comparison.py --original data/exports/KREAM_Final_Data_Full_20261015.zip --repro data/exports/KREAM_Repro_Final_Data_Full_20261015.zip
 ```
 
+발표 통계 10개(검수·검수원·카테고리를 합친 정제 CSV 필요):
+
+```bash
+python src/presentation_stats.py --input data/raw/clean_kream_inspection_joined.csv
+```
+
+자동 시험(원본 데이터 없이 가상 표본으로 실행):
+
+```bash
+python -m pip install -r requirements-test.txt
+python -m pytest
+```
+
 최종 CSV는 헤더 없는 MySQL OUTFILE 형식이며 SQL NULL은 `\N`입니다. 제공 코드는 컬럼 메타데이터로 읽어 첫 행을 헤더로 잃거나 문자 `NULL`을 자동 변환하지 않도록 구성했습니다.
 
 ### MySQL 전체 재실행
 
 `sql/repro/`는 별도 스키마 `kream_project_repro`를 사용합니다. 입력 경로와 `secure_file_priv`, 기존 객체·출력 파일 상태를 먼저 확인한 뒤 `sql/execution_order.txt` 순서로 실행합니다.
 
-| 구간 | 주요 작업 |
-| --- | --- |
-| 00~07 | 환경·원본 테이블 생성·적재·건수 확인 |
-| 08~25 | 기초 품질·날짜·ID·상품·수치 진단 |
-| 26~38 | 검사 결과 저장과 참조·마스터 검사 |
-| 39~45 | 정상 사전·검수원·카테고리 생성 |
-| 46~53 | 검수 통합 검사와 최종 규칙 확인 |
-| 54 → 54A~54E | 분류 차이 진단과 근거 있는 복구 |
-| 55~65 | 정상·격리·제외·재조인·추적·품질 스냅샷 |
-| 66~75 | Gold 분석·작업량·예측·평가 |
-| 76~79, 81 | 구조 문서화·출력 목록·전체 내보내기 |
+| 구간 | `sql/repro/` 폴더 | 주요 작업 |
+| --- | --- | --- |
+| 00~07 | `01_bronze_load` | 환경·원본 테이블 생성·적재·건수 확인 |
+| 08~25 | `02_asis_diagnosis` | 기초 품질·날짜·ID·상품·수치 진단 |
+| 26~38 | `02_asis_diagnosis` | 검사 결과 저장과 참조·마스터 검사 |
+| 39~45 | `03_silver_masters` | 정상 사전·검수원·카테고리 생성 |
+| 46~53 | `04_inspection_checks` | 검수 통합 검사와 최종 규칙 확인 |
+| 54 → 54A~54E | `04_inspection_checks` | 분류 차이 진단과 근거 있는 복구 |
+| 55~65 | `05_silver_inspection` | 정상·격리·제외·재조인·추적·품질 스냅샷 |
+| 66~75 | `06_gold_analysis` | Gold 분석·작업량·예측·평가 |
+| 76~79, 81 | `07_export` | 구조 문서화·출력 목록·전체 내보내기 |
 
 12번 조건부 복구 이력과 80번 초기 내보내기는 기본 재현 흐름에서 분리했습니다. CREATE·LOAD가 성공한 파일을 무조건 다시 실행하지 않습니다.
+
+Workbench에서 하나씩 실행하거나, 아래 명령으로 순서대로 실행합니다. `mysql` 명령과 저장해 둔 로그인 정보가 필요합니다.
+
+```bash
+python src/run_sql.py --dry-run
+python src/run_sql.py --client "mysql --login-path=local" --input-dir 원본_CSV_폴더 --output-dir 결과_CSV_폴더
+```
 
 → [환경·경로·실행 순서와 재시작 기준](docs/REPRODUCE.md)
 
@@ -440,12 +465,13 @@ python src/verify_export_comparison.py --original data/exports/KREAM_Final_Data_
 
 - `assets/`: README와 분석에 사용하는 이미지·ERD
 - `dictionaries/`: 단어·용어·도메인·코드·컬럼 매핑
-- `docs/`: 처리 규칙·모델·분석·실행·검증 상세
+- `docs/`: 처리 규칙·모델·분석·실행·검증 상세, [리팩토링 기록](docs/refactoring.md)
 - `metadata/`: 실제 테이블·컬럼·제약조건·규칙 메타데이터
 - `reports/`: 프로파일링·표준 준수·원본 추적·분석 원자료
-- `sql/repro/`: 재현 실행용 SQL
+- `sql/repro/`: 재현 실행용 SQL(단계별 폴더 7개)
 - `sql/archive/`: 작업 당시 원본 SQL 보관
-- `src/`: 프로파일링·검증·분석 재계산 코드
+- `src/`: 프로파일링·검증·분석 재계산 명령. 실제 코드는 `src/kream/`의 역할별 폴더
+- `tests/`: 자동 시험과 가상 표본
 - `visualization/pipeline/`: 기존 Gold 시각화 코드와 그래프
 - `evidence/`: README 주장·첨부 자료·최종본 대조 근거
 
