@@ -263,6 +263,17 @@ join_stats AS (
     LEFT JOIN kream_project_repro.silver_category_parent_lookup AS c
       ON c.CAT_ID = j.PARENT_CAT_ID
 ),
+disposition_counts AS (
+    SELECT
+        (SELECT COUNT(*) FROM kream_project_repro.bronze_inspection)
+            AS source_rows,
+        (SELECT COUNT(*) FROM kream_project_repro.silver_inspection)
+            AS normal_rows,
+        (SELECT COUNT(*) FROM kream_project_repro.excluded_inspection)
+            AS excluded_rows,
+        (SELECT COUNT(*) FROM kream_project_repro.quarantine_inspection)
+            AS quarantined_rows
+),
 check_rows AS (
     SELECT
         'INSPECTION_UNIQUE_ID' AS check_id,
@@ -431,10 +442,16 @@ check_rows AS (
     SELECT
         'SUPPLIER_COUNT_COMPARISON',
         'silver_inspection',
-        335000,
+        source_rows,
         NULL,
-        '현재 정상 271787, 제외 29359, 격리 33854. 상대팀 기준 정상 280800, 제외 32600, 격리 21600과 차이가 있으며 개선 항목으로 기록.',
+        CONCAT(
+            '현재 정상 ', normal_rows,
+            ', 제외 ', excluded_rows,
+            ', 격리 ', quarantined_rows,
+            '. 상대팀 기준 정상 280800, 제외 32600, 격리 21600과 차이가 있으며 개선 항목으로 기록.'
+        ),
         'RECORDED_DIFFERENCE'
+    FROM disposition_counts
 )
 SELECT
     check_id,

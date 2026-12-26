@@ -499,7 +499,8 @@
     "file": "65_save_final_quality_checks.sql",
     "included": true,
     "changes": [
-      "업무 스키마 식별자와 정보 조회 조건을 kream_project_repro로 변경"
+      "업무 스키마 식별자와 정보 조회 조건을 kream_project_repro로 변경",
+      "현재 정상·제외·격리 건수와 전체 행 수를 직접 적지 않고 테이블에서 계산"
     ]
   },
   {
