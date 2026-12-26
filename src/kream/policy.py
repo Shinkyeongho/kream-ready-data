@@ -1,0 +1,34 @@
+"""정제와 분석에서 여러 번 쓰는 업무 기준값. 근거는 docs/PROCESSING_RULES.md에 있다."""
+from decimal import Decimal
+
+CLAIM_RESULT = "CLAIM_FAKE_PASS"
+COMPENSATION_MULTIPLIER = 3
+USD_TO_KRW = 1350
+
+# 시작은 포함하고 끝은 포함하지 않는다.
+GENERAL_PERIOD = ("2022-01-01", "2026-09-01")
+REINSPECTION_PERIOD = ("2026-10-01", "2026-11-01")
+PREDICTION_CUTOFF_KST = "2026-08-31 23:59:59"
+
+SHORT_INSPECTION_MINUTES = 10
+OUTSOURCED_DEPARTMENT = "외주야간검수팀"
+WON_PER_EOK = Decimal(10**8)
+
+MISSING_TOKENS = {"", "NULL", "NONE", "NA", "N/A", "NAN", "-"}
+
+ALLOWED_CODES = {
+    "ACTIVE_YN": ["Y", "N"],
+    "BANNED_WORD_YN": ["Y", "N"],
+    "CAT_LEVEL": ["TOP_LEVEL", "BRAND_LINE"],
+    "CODE_TYPE": ["ITEM_MODEL", "BANNED_WORD", "INSP_RESULT", "DEPT_STD", "BANNED_DEPT"],
+    "INSP_RESULT": ["PASS", "FAKE_REJECT", CLAIM_RESULT, "BOX_DMG_HOLD"],
+}
+
+IDENTIFIER_PATTERNS = {
+    "DICT_ID": r"DICT_[0-9]{3}",
+    "INSP_ID": r"INSP_[0-9]{6}",
+    "INSPECTOR_EMP_NO": r"KRM[0-9]{6}",
+    "EMP_NO": r"KRM[0-9]{6}",
+    "CAT_ID": r"CAT_[0-9]{5}",
+    "PARENT_CAT_ID": r"CAT_[0-9]{5}",
+}
